@@ -144,7 +144,7 @@
     screen('watch:' + r + ':' + s.epoch, function () {
       var link = 'https://www.instagram.com/reel/' + R.reel + '/';
       var media = R.video
-        ? '<div class="frame vid"><video id="reelv" src="' + R.video + '.mp4?v=5" poster="' + R.video + '.jpg?v=5" controls playsinline webkit-playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video></div><p class="note">Tap the video to play. Turn your sound on.</p>'
+        ? '<div class="frame vid"><video id="reelv" src="' + R.video + '.mp4?v=5" poster="' + R.video + '.jpg?v=5" controls playsinline webkit-playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video></div><p class="note">Tap the video to play. Turn your sound on.</p><div id="reelfb" hidden><p class="note">The video is not loading here. Watch it on Instagram, then come back to this page.</p><a class="btn sm" href="' + link + '" target="_blank" rel="noopener">Watch on Instagram</a></div>'
         : R.embed
         ? '<div class="frame"><iframe src="https://www.instagram.com/p/' + R.reel + '/embed/" title="Instagram reel" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen scrolling="no"></iframe></div><a class="btn white sm" href="' + link + '" target="_blank" rel="noopener">Not playing? Open in Instagram</a>'
         : '<a class="frame poster" href="' + link + '" target="_blank" rel="noopener"><img src="' + R.img[R.img.length - 1] + '" alt=""><i></i></a><p class="note">This reel plays in Instagram. Watch it there, then come back to this page.</p><a class="btn sm" href="' + link + '" target="_blank" rel="noopener">Watch on Instagram</a>';
@@ -236,6 +236,7 @@
     setHTML(document.getElementById('fin'), ROUNDS.map(function (R, i) { var w = winnerOf(i); return '<section class="card frow"><img src="' + R.img[0] + '" alt=""><div><b>' + esc(w ? w.name : 'Not awarded') + '</b><span>' + esc(R.prize) + ' · ' + esc(R.worth) + '</span></div></section>'; }).join(''));
   }
 
+  document.addEventListener('error', function (e) { if (e.target && e.target.id === 'reelv') { var f = document.getElementById('reelfb'); if (f) f.hidden = false; } }, true);
   document.addEventListener('ended', function (e) { if (e.target && e.target.id === 'reelv') { var b = document.querySelector('[data-act="ready"]'); if (b) b.click(); } }, true);
   function render() {
     if (IS_HOST_URL && !S.host) return;
