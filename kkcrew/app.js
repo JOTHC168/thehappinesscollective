@@ -262,10 +262,11 @@
 
   /* ================= host console ================= */
   var KEY = null;
-  function claimHost(pin) {
-    pin = String(pin || '').trim(); var err = document.getElementById('pinerr'); if (!pin) return;
+  function claimHost(pin, auto) {
+    pin = String(pin || '').replace(/\D/g, ''); var err = document.getElementById('pinerr'); if (!pin) return;
+    if (err) err.textContent = 'Checking…';
     store.set('hosts/' + uid, pin).then(function () { lsSet('kkhostpin', pin); S.host = true; curKey = ''; wake(); loadScript('host-key.js').then(function () { KEY = window.KK_KEY || null; render(); }).catch(function () {}); render(); })
-      .catch(function () { if (!document.getElementById('pinf')) { curKey = 'gate'; hostGate(); } var e2 = document.getElementById('pinerr'); if (e2) e2.textContent = 'That PIN was not accepted.'; });
+      .catch(function (er) { var denied = /permission/i.test(String((er && (er.code || er.message)) || 'permission')); if (denied) { try { localStorage.removeItem('kkhostpin'); } catch (x) {} } if (!document.getElementById('pinf')) { curKey = 'gate'; hostGate(); } var e2 = document.getElementById('pinerr'); if (e2) e2.textContent = auto ? '' : (denied ? 'That PIN was not accepted. It is the 6 digit host PIN.' : 'Could not reach the game. Check your signal and try again.'); });
   }
   function hostGate() { app.innerHTML = logo() + '<section class="card join" style="margin-top:10px"><h2>Host console</h2><p>Enter the host PIN to run the game from this phone.</p><form id="pinf" autocomplete="off"><input class="field" id="pin" inputmode="numeric" placeholder="Host PIN"><button class="btn" type="submit">Open console</button><div class="err" id="pinerr"></div></form></section>'; }
   function up(o) { return store.update('state', o); }
@@ -342,7 +343,7 @@
       store = s; uid = s.uid;
       if (s.demo) { var t = document.createElement('div'); t.className = 'tag'; t.textContent = 'DEMO MODE'; document.body.appendChild(t); }
       subscribe();
-      if (IS_HOST_URL) { var pin = lsGet('kkhostpin'); if (pin) claimHost(pin); else { curKey = 'gate'; hostGate(); } S.hostGate = true; }
+      if (IS_HOST_URL) { var pin = lsGet('kkhostpin'); if (pin) claimHost(pin, true); else { curKey = 'gate'; hostGate(); } S.hostGate = true; }
       store.on('players/' + uid + '/name', function (n) { if (n && !S.host) store.presence('players/' + uid); });
     }).catch(function (e) { app.innerHTML = '<div class="loading"><p>Could not connect. Check your signal and reload the page.</p></div>'; if (window.console) console.error(e); });
   }
