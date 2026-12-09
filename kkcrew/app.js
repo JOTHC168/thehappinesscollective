@@ -3,6 +3,8 @@
   'use strict';
   var CFG = window.KK_CONFIG || {};
   var GID = CFG.gameId || 'ooo2026';
+  /* ?room=name opens a separate rehearsal room, so testing never touches the party room */
+  var ROOM = (/[?&]room=([a-z0-9]{3,20})\b/.exec(location.search) || [])[1]; if (ROOM) GID = 'test-' + ROOM;
   var TS = { __ts: 1 };
   var ANSWER_MS = 10000, COUNT_MS = 4500, LOCK_MS = 2000;
   var IS_HOST_URL = /[?&]host\b/.test(location.search);
@@ -145,15 +147,26 @@
         ? '<div class="frame"><iframe src="https://www.instagram.com/p/' + R.reel + '/embed/" title="Instagram reel" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen scrolling="no"></iframe></div><a class="btn white sm" href="' + link + '" target="_blank" rel="noopener">Not playing? Open in Instagram</a>'
         : '<a class="frame poster" href="' + link + '" target="_blank" rel="noopener"><img src="' + R.img[R.img.length - 1] + '" alt=""><i></i></a><p class="note">This reel plays in Instagram. Watch it there, then come back to this page.</p><a class="btn sm" href="' + link + '" target="_blank" rel="noopener">Watch on Instagram</a>';
       return '<div class="topbar">' + logo(true) + '<span class="pill">Round ' + (r + 1) + ' of ' + ROUNDS.length + '</span></div>' +
-        '<section class="card mini"><img src="' + R.img[0] + '" alt=""><div><b>' + esc(R.prize) + '</b><span>Worth ' + esc(R.worth) + ' · ' + esc(R.sponsor) + '</span></div></section>' + qPanel(r) +
-        '<section class="card reel"><h3>The answer is in this reel</h3><div class="who">' + esc(R.campaign) + ' · ' + esc(R.by) + '</div>' + media + '</section>' +
+        '<section class="card mini"><img src="' + R.img[0] + '" alt=""><div><b>' + esc(R.prize) + '</b><span>Worth ' + esc(R.worth) + ' · ' + esc(R.sponsor) + '</span></div></section>' +
+        '<section class="card reel"><span class="pill step">Step 1 · Watch</span><h3>Watch this reel first</h3><div class="who">The question comes right after, so watch closely.<br>' + esc(R.campaign) + ' · ' + esc(R.by) + '</div>' + media + '</section>' +
         '<div class="dock" id="dock"></div>';
     });
     var key = 'r' + r + 'e' + s.epoch, isReady = S.ready === key || (S.players[uid] && S.players[uid].ready === key);
     document.getElementById('dock').classList.toggle('static', !!(won || isReady));
     setHTML(document.getElementById('dock'), won ? '<div class="ok">You already have a prize<small>Sit back and cheer the others on.</small></div>'
-      : isReady ? '<div class="ok">You\'re ready<small>Watch for the countdown. Thumb on standby.</small></div>'
-      : '<button class="btn" data-act="ready">I\'ve watched it. Ready!</button>');
+      : isReady ? '<div class="ok">Nice. Question coming up<small>It appears here as soon as the host shows it.</small></div>'
+      : '<button class="btn" data-act="ready">I\'ve watched it</button>');
+  }
+
+  /* question page: shown only after the host reveals it */
+  function questionScreen() {
+    var s = st(), r = s.round, R = ROUNDS[r], won = winnerIds()[uid];
+    screen('question:' + r + ':' + s.epoch, function () {
+      return '<div class="topbar">' + logo(true) + '<span class="pill">Round ' + (r + 1) + ' of ' + ROUNDS.length + '</span></div>' +
+        '<section class="card mini"><img src="' + R.img[0] + '" alt=""><div><b>' + esc(R.prize) + '</b><span>Worth ' + esc(R.worth) + ' · ' + esc(R.sponsor) + '</span></div></section>' +
+        '<div class="stepline"><span class="pill step">Step 2 · The question</span></div>' + qPanel(r) +
+        '<section class="card qnext"><b>' + (won ? 'You already have a prize' : 'Know the answer?') + '</b><span>' + (won ? 'Sit back and cheer the others on.' : 'Keep it to yourself. The red buzzer opens next, and the fastest finger answers first.') + '</span></section>';
+    });
   }
 
   function buzzScreen() {
@@ -227,7 +240,7 @@
     if (!S.loaded.s || !S.loaded.p || !S.loaded.w) return;
     if (!joined()) return coverScreen();
     var p = st().phase;
-    if (p === 'watch') watchScreen(); else if (p === 'buzz') buzzScreen(); else if (p === 'won' && winnerOf(st().round)) wonScreen(); else if (p === 'final') finalScreen(); else coverScreen();
+    if (p === 'watch') watchScreen(); else if (p === 'question') questionScreen(); else if (p === 'buzz') buzzScreen(); else if (p === 'won' && winnerOf(st().round)) wonScreen(); else if (p === 'final') finalScreen(); else coverScreen();
   }
 
   /* ================= player actions ================= */
@@ -275,10 +288,11 @@
     if (a === 'practice') up({ phase: 'buzz', practice: true, epoch: e, goAt: now + COUNT_MS, wrong: null, ansAt: 0 });
     else if (a === 'lobby') up({ phase: 'lobby', practice: false, epoch: e, wrong: null });
     else if (a === 'round') up({ phase: 'watch', round: +d.r, practice: false, epoch: e, goAt: 0, wrong: null, ansAt: 0 });
+    else if (a === 'question') up({ phase: 'question', practice: false, goAt: 0, wrong: null, ansAt: 0 });
     else if (a === 'count') up({ phase: 'buzz', practice: false, epoch: e, goAt: now + COUNT_MS, ansAt: 0 });
     else if (a === 'wrong' && q[0]) { var o = { ansAt: now }; o['wrong/' + q[0].id] = true; up(o); }
     else if (a === 'correct' && q[0]) store.set('winners/r' + s.round, { pid: q[0].id, name: q[0].name }).then(function () { up({ phase: 'won' }); });
-    else if (a === 'unwin') store.set('winners/r' + s.round, null).then(function () { up({ phase: 'watch', epoch: e, wrong: null, goAt: 0 }); });
+    else if (a === 'unwin') store.set('winners/r' + s.round, null).then(function () { up({ phase: 'question', epoch: e, wrong: null, goAt: 0 }); });
     else if (a === 'final') up({ phase: 'final' });
     else if (a === 'kick') { if (confirm('Remove ' + d.n + ' from the game?')) store.set('players/' + d.id, null); }
     else if (a === 'reset') { if (confirm('Reset the whole game? Winners and rounds are cleared. Players stay in.')) { store.set('winners', null); store.set('buzz', null); store.set('state', { phase: 'lobby', round: 0, epoch: e, practice: false }); } }
@@ -300,12 +314,15 @@
       if (s.practice) { body = '<div class="now">Practice buzz</div>' + (toGo > 0 ? cdn : '<div class="big">' + rk.length + ' of ' + on.length + ' buzzed</div>'); acts = B('practice', 'Run practice again', 'white') + B('round', 'Start Round 1', '', ' data-r="0"') + B('lobby', 'Back to prizes page', 'white sm'); }
       else {
         body = '<div class="now">Round ' + (r + 1) + ' · ' + esc(R.sponsor) + '</div>' + (toGo > 0 ? cdn + '<div class="muted" style="text-align:center">Buzzer opens at zero.</div>' : q[0] ? '<div class="muted" style="margin-top:0">Answering now</div><div class="big">' + esc(q[0].name) + '</div><div class="bar"><i id="hb"></i></div>' : '<div class="big">' + (rk.length ? 'Nobody left in the queue' : 'Buzzer open') + '</div><div class="muted">' + (rk.length ? 'Everyone who buzzed got it wrong. Reopen the buzzer for the rest.' : 'Waiting for the first buzz.') + '</div>') + keyBox;
-        acts = (q[0] ? '<div class="two">' + B('correct', 'Correct', 'good') + B('wrong', 'Wrong', 'bad') + '</div>' : '') + B('count', 'Reopen buzzer (new countdown)', 'white sm') + B('round', 'Back to question and reel', 'white sm', ' data-r="' + r + '"');
+        acts = (q[0] ? '<div class="two">' + B('correct', 'Correct', 'good') + B('wrong', 'Wrong', 'bad') + '</div>' : '') + B('count', 'Reopen buzzer (new countdown)', 'white sm') + B('question', 'Back to the question', 'white sm');
       }
     } else if (s.phase === 'watch') {
       var k = 'r' + r + 'e' + s.epoch, elig = on.filter(function (p) { return !wid[p.id]; }), rd = elig.filter(function (p) { return p.ready === k; }).length;
-      body = '<div class="now">Round ' + (r + 1) + ' of ' + ROUNDS.length + ' · ' + esc(R.sponsor) + '</div><div class="big">' + rd + ' of ' + elig.length + ' ready</div><div class="muted">Guests are watching the reel. Start the countdown when most are ready.<br>Prize: ' + esc(R.prize) + '</div>' + keyBox;
-      acts = B('count', 'Start countdown') + (r > 0 ? B('round', 'Go back to Round ' + r, 'white sm', ' data-r="' + (r - 1) + '"') : B('lobby', 'Back to prizes page', 'white sm'));
+      body = '<div class="now">Round ' + (r + 1) + ' of ' + ROUNDS.length + ' · ' + esc(R.sponsor) + '</div><div class="big">' + rd + ' of ' + elig.length + ' watched</div><div class="muted">Step 1: guests are watching the reel. No question is showing yet. Show the question when most have watched.<br>Prize: ' + esc(R.prize) + '</div>';
+      acts = B('question', 'Show the question') + (r > 0 ? B('round', 'Go back to Round ' + r, 'white sm', ' data-r="' + (r - 1) + '"') : B('lobby', 'Back to prizes page', 'white sm'));
+    } else if (s.phase === 'question') {
+      body = '<div class="now">Round ' + (r + 1) + ' of ' + ROUNDS.length + ' · ' + esc(R.sponsor) + '</div><div class="big">Question is showing</div><div class="muted">Step 2: every phone shows the question. Read it out, then start the countdown.</div><div class="key"><b>Question:</b> ' + esc(R.q.map(function (l) { return l[0]; }).join(' ')) + '</div>' + keyBox;
+      acts = B('count', 'Start countdown') + B('round', 'Back to the reel', 'white sm', ' data-r="' + r + '"');
     } else if (s.phase === 'won') {
       var wn = winnerOf(r);
       body = '<div class="now">Round ' + (r + 1) + ' winner</div><div class="big">' + esc(wn ? wn.name : '') + '</div><div class="muted">' + esc(R.prize) + '</div>';

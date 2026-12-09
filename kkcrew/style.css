@@ -190,3 +190,12 @@ body.up{background:var(--yellow)}
 .hint.big{font-size:26px;letter-spacing:.04em;font-family:var(--display);min-height:34px;text-shadow:0 3px 0 rgba(0,0,0,.14)}
 
 .dock.static{position:static}
+
+/* v4: video page first, then question page */
+.pill.step{display:table;margin:0 auto 10px;background:var(--ink);color:#fff}
+.stepline{text-align:center;margin:14px 0 -2px}
+.stepline .pill.step{margin-bottom:0}
+.reel .who{line-height:1.45}
+.qnext{padding:16px;text-align:center}
+.qnext b{display:block;font-size:17px;font-weight:800;color:var(--ink)}
+.qnext span{display:block;font:700 13px/1.45 var(--label);margin-top:6px;color:#333}
