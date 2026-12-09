@@ -11,13 +11,13 @@
 
   var ROUNDS = [
     { sponsor: 'VisitBrisbane', campaign: 'Journey Through Brisbane with KKday x LOJEL', prize: '1x BYARTISANS Lone Pine Gin (700ml)', worth: 'A$105',
-      img: ['img/prize-gin.jpg'], q: [['Name 3 animals', 'y'], ['you can see at', 'y'], ['Lone Pine Koala Sanctuary!', 'y']], reel: 'DY1xuqbzsOz', by: '@pale.nerves', embed: true },
+      img: ['img/prize-gin.jpg'], q: [['Name 3 animals', 'y'], ['you can see at', 'y'], ['Lone Pine Koala Sanctuary!', 'y']], reel: 'DY1xuqbzsOz', by: '@pale.nerves', embed: true, video: 'video/r1-brisbane' },
     { sponsor: 'Korea Tourism Organization', campaign: 'Busan & Beyond', prize: '2x Oceanarium + Snorkelling Experience', worth: 'S$218',
       img: ['img/prize-kto-jelly.jpg', 'img/prize-kto-snorkel.jpg'], q: [['How many cities did we', 'y'], ['visit in Korea?', 'y'], ['Name at least 3!', 'y']], reel: 'DfE_fJ9q2Q1', by: '@jaegentan', embed: false },
     { sponsor: 'Tourism Authority of Thailand', campaign: 'How to Make Millions of Memories with Grandma', prize: '2N Stay at 5-Star The Salil Hotel Riverside Bangkok', worth: 'US$400',
-      img: ['img/prize-salil.jpg'], q: [['Grandma', 'w'], ['counted in Thai!', 'w'], ['How do you say', 'y'], ['1, 2, 3, 4 in Thai?', 'y']], reel: 'DcvdV_RzPiG', by: '@iaanthioo', embed: true },
+      img: ['img/prize-salil.jpg'], q: [['Grandma', 'w'], ['counted in Thai!', 'w'], ['How do you say', 'y'], ['1, 2, 3, 4 in Thai?', 'y']], reel: 'DcvdV_RzPiG', by: '@iaanthioo', embed: true, video: 'video/r3-thailand' },
     { sponsor: 'EVA Air', campaign: 'Taiwan Summer Secrets: Meet Me in Taiwan', prize: '2x Economy return air tickets to Taiwan', worth: 'S$1,000',
-      img: ['img/prize-eva.jpg'], q: [['Ok…', 'y'], ['So how do you get to', 'y'], ['Green Island?', 'y']], reel: 'Dcsih1MvKHP', by: '@thecassiefeed', embed: true }
+      img: ['img/prize-eva.jpg'], q: [['Ok…', 'y'], ['So how do you get to', 'y'], ['Green Island?', 'y']], reel: 'Dcsih1MvKHP', by: '@thecassiefeed', embed: true, video: 'video/r4-taiwan' }
   ];
   var PARTNERS = [['sp-thailand.png', 'Amazing Thailand'], ['sp-kto.png', 'Korea Tourism Organization'], ['sp-eva.png', 'EVA Air'], ['sp-brisbane.png', 'Brisbane Australia'],
     ['sp-taiwan.png', 'Taiwan Waves of Wonder'], ['sp-aperol.png', 'Aperol Spritz'], ['sp-innisfree.png', 'innisfree', 'wide']];
@@ -143,7 +143,9 @@
     var s = st(), r = s.round, R = ROUNDS[r], won = winnerIds()[uid];
     screen('watch:' + r + ':' + s.epoch, function () {
       var link = 'https://www.instagram.com/reel/' + R.reel + '/';
-      var media = R.embed
+      var media = R.video
+        ? '<div class="frame vid"><video id="reelv" src="' + R.video + '.mp4?v=5" poster="' + R.video + '.jpg?v=5" controls playsinline webkit-playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video></div><p class="note">Tap the video to play. Turn your sound on.</p>'
+        : R.embed
         ? '<div class="frame"><iframe src="https://www.instagram.com/p/' + R.reel + '/embed/" title="Instagram reel" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen scrolling="no"></iframe></div><a class="btn white sm" href="' + link + '" target="_blank" rel="noopener">Not playing? Open in Instagram</a>'
         : '<a class="frame poster" href="' + link + '" target="_blank" rel="noopener"><img src="' + R.img[R.img.length - 1] + '" alt=""><i></i></a><p class="note">This reel plays in Instagram. Watch it there, then come back to this page.</p><a class="btn sm" href="' + link + '" target="_blank" rel="noopener">Watch on Instagram</a>';
       return '<div class="topbar">' + logo(true) + '<span class="pill">Round ' + (r + 1) + ' of ' + ROUNDS.length + '</span></div>' +
@@ -234,6 +236,7 @@
     setHTML(document.getElementById('fin'), ROUNDS.map(function (R, i) { var w = winnerOf(i); return '<section class="card frow"><img src="' + R.img[0] + '" alt=""><div><b>' + esc(w ? w.name : 'Not awarded') + '</b><span>' + esc(R.prize) + ' · ' + esc(R.worth) + '</span></div></section>'; }).join(''));
   }
 
+  document.addEventListener('ended', function (e) { if (e.target && e.target.id === 'reelv') { var b = document.querySelector('[data-act="ready"]'); if (b) b.click(); } }, true);
   function render() {
     if (IS_HOST_URL && !S.host) return;
     if (S.host) return renderHost();

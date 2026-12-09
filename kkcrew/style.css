@@ -199,3 +199,7 @@ body.up{background:var(--yellow)}
 .qnext{padding:16px;text-align:center}
 .qnext b{display:block;font-size:17px;font-weight:800;color:var(--ink)}
 .qnext span{display:block;font:700 13px/1.45 var(--label);margin-top:6px;color:#333}
+
+/* v5: reels play inside the page */
+.reel .frame.vid{background:#000;line-height:0}
+.reel video{display:block;width:100%;height:auto;max-height:68vh;aspect-ratio:9/16;background:#000;object-fit:contain}
